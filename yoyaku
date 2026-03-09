@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>モビリティレンタル予約</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #0ea5e9; --sky-light: #e0f2fe; --sky-dark: #0369a1;
+  --teal: #14b8a6; --teal-light: #ccfbf1;
+  --slate: #1e293b; --slate-mid: #475569; --slate-light: #94a3b8;
+  --bg: #f8fafc; --white: #ffffff; --border: #e2e8f0;
+  --success: #22c55e; --danger: #ef4444; --warning: #f59e0b;
+  --admin: #7c3aed; --admin-light: #ede9fe;
+  --radius: 16px;
+  --shadow: 0 4px 24px rgba(14,165,233,0.10);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); min-height: 100vh; color: var(--slate); }
+
+/* ── Header ── */
+header {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: 0 24px; position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: 12px; height: 64px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--sky), var(--teal));
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+header h1 { font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 600; color: var(--slate); }
+header span { color: var(--sky-dark); }
+.admin-btn {
+  margin-left: auto; background: var(--admin-light); color: var(--admin);
+  border: 1.5px solid #c4b5fd; border-radius: 10px;
+  padding: 7px 14px; font-size: 12px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; gap: 6px;
+  font-family: 'Noto Sans JP', sans-serif; transition: all .2s;
+}
+.admin-btn:hover { background: var(--admin); color: white; }
+
+/* ── Progress ── */
+.progress-wrap { max-width: 760px; margin: 32px auto 0; padding: 0 20px; }
+.progress-steps { display: flex; align-items: center; }
+.step-item { display: flex; align-items: center; flex: 1; }
+.step-circle {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: var(--slate-light);
+  transition: all .3s; flex-shrink: 0; position: relative; z-index: 1;
+}
+.step-circle.done { background: var(--sky); border-color: var(--sky); color: white; }
+.step-circle.active { border-color: var(--sky); color: var(--sky); box-shadow: 0 0 0 4px var(--sky-light); }
+.step-label { font-size: 11px; color: var(--slate-light); margin-left: 8px; white-space: nowrap; font-weight: 500; }
+.step-label.active { color: var(--sky-dark); }
+.step-label.done { color: var(--sky); }
+.step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; min-width: 20px; transition: background .3s; }
+.step-line.done { background: var(--sky); }
+
+/* ── Main ── */
+.main { max-width: 760px; margin: 24px auto 60px; padding: 0 20px; display: grid; grid-template-columns: 1fr; gap: 20px; }
+
+/* ── Card ── */
+.card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow); }
+.card-header { padding: 22px 28px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+.card-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.card-icon.sky { background: var(--sky-light); }
+.card-icon.teal { background: var(--teal-light); }
+.card-icon.amber { background: #fef3c7; }
+.card-icon.purple { background: var(--admin-light); }
+.card-title { font-size: 15px; font-weight: 700; color: var(--slate); }
+.card-subtitle { font-size: 12px; color: var(--slate-light); margin-top: 2px; }
+.required-badge { margin-left: auto; background: #fee2e2; color: #dc2626; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+.card-body { padding: 24px 28px; }
+
+/* ── Vehicle cards ── */
+.vehicle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.vehicle-card {
+  border: 2px solid var(--border); border-radius: 14px; padding: 20px;
+  cursor: pointer; transition: all .2s; position: relative; background: var(--white);
+}
+.vehicle-card:hover { border-color: var(--sky); box-shadow: 0 4px 20px rgba(14,165,233,0.12); transform: translateY(-2px); }
+.vehicle-card.selected { border-color: var(--sky); background: var(--sky-light); box-shadow: 0 4px 20px rgba(14,165,233,0.2); }
+.vehicle-card .check {
+  position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--white);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; color: transparent; transition: all .2s;
+}
+.vehicle-card.selected .check { background: var(--sky); border-color: var(--sky); color: white; }
+.vehicle-emoji { font-size: 40px; margin-bottom: 10px; display: block; }
+.vehicle-name { font-size: 14px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
+.vehicle-desc { font-size: 11px; color: var(--slate-mid); line-height: 1.5; }
+
+/* ── Duration cards ── */
+.duration-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+.duration-card {
+  border: 2px solid var(--border); border-radius: 14px; padding: 20px 16px;
+  cursor: pointer; transition: all .2s; text-align: center; position: relative; background: var(--white);
+}
+.duration-card:hover { border-color: var(--teal); box-shadow: 0 4px 20px rgba(20,184,166,0.12); transform: translateY(-2px); }
+.duration-card.selected { border-color: var(--teal); background: var(--teal-light); }
+.duration-card .check {
+  position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--white);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; color: transparent; transition: all .2s;
+}
+.duration-card.selected .check { background: var(--teal); border-color: var(--teal); color: white; }
+.duration-mins { font-family: 'DM Sans', sans-serif; font-size: 32px; font-weight: 700; color: var(--teal); line-height: 1; }
+.duration-label { font-size: 11px; color: var(--slate-mid); margin-top: 2px; }
+.duration-price { margin-top: 14px; background: white; border-radius: 8px; padding: 8px; font-size: 16px; font-weight: 700; color: var(--slate); }
+.duration-price small { font-size: 10px; font-weight: 400; color: var(--slate-mid); }
+.duration-card.selected .duration-price { background: rgba(255,255,255,0.7); }
+.value-badge {
+  position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+  background: #f59e0b; color: white; font-size: 10px; font-weight: 700;
+  padding: 3px 10px; border-radius: 0 0 8px 8px; letter-spacing: .5px; white-space: nowrap;
+}
+
+/* ── Calendar ── */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.cal-nav-btn {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--white); cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center; transition: all .15s; color: var(--slate);
+}
+.cal-nav-btn:hover { border-color: var(--sky); color: var(--sky); background: var(--sky-light); }
+.cal-nav-btn:disabled { opacity: .35; cursor: default; }
+.cal-range { font-size: 14px; font-weight: 600; color: var(--slate); }
+.cal-grid { display: grid; grid-template-columns: 56px repeat(7, 1fr); gap: 2px; }
+.cal-head { text-align: center; font-size: 11px; padding: 6px 0; font-weight: 600; }
+.cal-head .date-num { font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 700; color: var(--slate); display: block; }
+.cal-head .day-name { font-size: 11px; color: var(--slate-light); font-weight: 500; }
+.cal-head.today .date-num { color: var(--sky); }
+.cal-head.sat .day-name { color: #3b82f6; }
+.cal-head.sun .day-name { color: #ef4444; }
+.cal-time { font-size: 10px; color: var(--slate-light); text-align: right; padding-right: 8px; display: flex; align-items: center; justify-content: flex-end; height: 34px; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+.cal-slot { height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; transition: all .15s; cursor: default; }
+.cal-slot.avail { background: #ecfdf5; color: #059669; cursor: pointer; border: 1px solid #a7f3d0; }
+.cal-slot.avail:hover { background: var(--teal); color: white; border-color: var(--teal); transform: scale(1.05); z-index: 1; position: relative; }
+.cal-slot.avail.selected { background: var(--sky); color: white; border-color: var(--sky); box-shadow: 0 2px 8px rgba(14,165,233,0.35); }
+.cal-slot.closed { background: transparent; }
+.cal-slot.past { background: #f8f8f8; color: var(--slate-light); opacity: .5; font-size: 9px; }
+.legend { display: flex; gap: 16px; margin-top: 16px; font-size: 12px; color: var(--slate-mid); flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+.legend-dot.avail { background: #ecfdf5; border: 1px solid #a7f3d0; }
+.legend-dot.selected { background: var(--sky); }
+.legend-dot.past { background: #f1f5f9; border: 1px solid var(--border); }
+.time-notice { font-size: 13px; color: var(--slate-mid); background: var(--sky-light); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
+
+/* ── Summary ── */
+.summary { background: linear-gradient(135deg, #0ea5e9 0%, #14b8a6 100%); border-radius: var(--radius); padding: 24px; color: white; }
+.summary-title { font-size: 14px; font-weight: 700; opacity: .85; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+.summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); font-size: 13px; }
+.summary-row:last-of-type { border-bottom: none; }
+.summary-key { opacity: .8; }
+.summary-val { font-weight: 600; }
+.summary-empty { font-size: 12px; opacity: .7; text-align: center; padding: 8px 0; }
+.summary-total { margin-top: 12px; border-top: 2px solid rgba(255,255,255,0.3); padding-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+.summary-total-label { font-size: 13px; opacity: .85; }
+.summary-total-price { font-family: 'DM Sans', sans-serif; font-size: 28px; font-weight: 700; }
+.summary-total-price small { font-size: 13px; font-weight: 400; opacity: .8; }
+
+/* ── Form inputs ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--slate-mid); display: flex; align-items: center; gap: 4px; }
+.form-label .req { color: #ef4444; font-size: 11px; }
+.form-input, .form-textarea, .form-select {
+  border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; font-size: 14px;
+  font-family: 'Noto Sans JP', sans-serif; color: var(--slate);
+  background: var(--white); transition: all .15s; outline: none; width: 100%;
+}
+.form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky-light); }
+.form-input.valid { border-color: var(--success); }
+.form-input.invalid { border-color: var(--danger); }
+.form-input.invalid:focus { box-shadow: 0 0 0 3px #fee2e2; }
+.form-textarea { resize: vertical; min-height: 80px; }
+.field-hint { font-size: 11px; margin-top: 3px; display: none; }
+.field-hint.show { display: block; }
+.field-hint.error { color: var(--danger); }
+.field-hint.ok { color: var(--success); }
+
+/* ── Buttons ── */
+.btn-next {
+  width: 100%; background: linear-gradient(135deg, var(--sky) 0%, var(--teal) 100%);
+  color: white; border: none; border-radius: 12px; padding: 16px;
+  font-size: 15px; font-weight: 700; font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer; transition: all .2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 20px rgba(14,165,233,0.3); margin-top: 24px;
+}
+.btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(14,165,233,0.4); }
+.btn-next:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+.btn-back { background: none; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 20px; font-size: 14px; font-weight: 600; font-family: 'Noto Sans JP', sans-serif; color: var(--slate-mid); cursor: pointer; transition: all .2s; margin-top: 12px; width: 100%; }
+.btn-back:hover { border-color: var(--sky); color: var(--sky); background: var(--sky-light); }
+
+/* ── Confirm ── */
+.confirm-section { margin-bottom: 20px; }
+.confirm-label { font-size: 12px; font-weight: 600; color: var(--slate-light); margin-bottom: 6px; }
+.confirm-value { font-size: 15px; font-weight: 600; color: var(--slate); }
+
+/* ── Success ── */
+.success-wrap { text-align: center; padding: 48px 28px; }
+.success-icon { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--sky), var(--teal)); display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 36px; box-shadow: 0 8px 32px rgba(14,165,233,0.3); animation: pop .5s cubic-bezier(.17,.67,.4,1.5); }
+@keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.success-title { font-size: 22px; font-weight: 700; color: var(--slate); margin-bottom: 8px; }
+.success-sub { font-size: 14px; color: var(--slate-mid); line-height: 1.7; }
+.booking-ref { background: var(--sky-light); border-radius: 12px; padding: 16px 24px; margin: 24px 0; }
+.booking-ref-label { font-size: 11px; color: var(--sky-dark); font-weight: 600; }
+.booking-ref-num { font-family: 'DM Sans', sans-serif; font-size: 24px; font-weight: 700; color: var(--sky-dark); letter-spacing: 2px; }
+
+/* ── Steps ── */
+.step-section { display: none; animation: fadeSlide .3s ease; }
+.step-section.active { display: block; }
+@keyframes fadeSlide { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ════════════════════════════════════════
+   ADMIN PANEL
+═══════════════════════════════════════ */
+.admin-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: rgba(15,23,42,0.7); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.admin-overlay.open { display: flex; }
+
+.admin-modal {
+  background: var(--white); border-radius: 20px;
+  width: min(900px, 96vw); max-height: 90vh;
+  display: flex; flex-direction: column;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+  overflow: hidden;
+  animation: modalIn .3s cubic-bezier(.17,.67,.4,1.2);
+}
+@keyframes modalIn { from { transform: scale(.92) translateY(16px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+
+.admin-header {
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  padding: 20px 28px; display: flex; align-items: center; gap: 12px;
+  color: white; flex-shrink: 0;
+}
+.admin-header-icon { font-size: 24px; }
+.admin-header h2 { font-size: 18px; font-weight: 700; }
+.admin-header p { font-size: 12px; opacity: .75; margin-top: 2px; }
+.admin-close-btn {
+  margin-left: auto; background: rgba(255,255,255,0.15); border: none;
+  color: white; width: 36px; height: 36px; border-radius: 10px;
+  font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background .15s;
+}
+.admin-close-btn:hover { background: rgba(255,255,255,0.3); }
+
+.admin-body { display: flex; flex: 1; overflow: hidden; }
+
+.admin-tabs {
+  width: 180px; background: #f8fafc; border-right: 1px solid var(--border);
+  padding: 16px 0; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
+  overflow-y: auto;
+}
+.admin-tab {
+  padding: 11px 20px; font-size: 13px; font-weight: 600;
+  color: var(--slate-mid); cursor: pointer; transition: all .15s;
+  display: flex; align-items: center; gap: 8px;
+  border-left: 3px solid transparent;
+}
+.admin-tab:hover { background: var(--admin-light); color: var(--admin); }
+.admin-tab.active { background: var(--admin-light); color: var(--admin); border-left-color: var(--admin); }
+
+.admin-content { flex: 1; overflow-y: auto; padding: 28px; }
+
+.admin-section { display: none; }
+.admin-section.active { display: block; }
+
+.admin-section-title { font-size: 16px; font-weight: 700; color: var(--slate); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+
+/* Admin item list */
+.admin-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+.admin-item {
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; display: flex; align-items: flex-start; gap: 14px;
+}
+.admin-item-drag { color: var(--slate-light); cursor: grab; font-size: 16px; padding-top: 2px; }
+.admin-item-body { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-item-body.triple { grid-template-columns: 1fr 1fr 1fr; }
+.admin-item-full { grid-column: 1/-1; }
+.admin-item-actions { display: flex; align-items: flex-start; gap: 6px; padding-top: 2px; }
+.btn-icon {
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--white); font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all .15s;
+}
+.btn-icon.danger:hover { background: #fee2e2; border-color: var(--danger); color: var(--danger); }
+.btn-icon.up:hover { background: var(--sky-light); border-color: var(--sky); }
+
+.admin-mini-label { font-size: 11px; font-weight: 600; color: var(--slate-light); margin-bottom: 4px; }
+.admin-mini-input, .admin-mini-textarea {
+  border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; width: 100%;
+  font-family: 'Noto Sans JP', sans-serif; outline: none; transition: border-color .15s;
+  background: var(--white);
+}
+.admin-mini-input:focus, .admin-mini-textarea:focus { border-color: var(--admin); }
+.admin-mini-textarea { min-height: 60px; resize: vertical; }
+
+.btn-add {
+  background: var(--admin-light); color: var(--admin);
+  border: 1.5px dashed #c4b5fd; border-radius: 10px;
+  padding: 10px 16px; font-size: 13px; font-weight: 600;
+  cursor: pointer; width: 100%; transition: all .2s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.btn-add:hover { background: var(--admin); color: white; border-style: solid; }
+
+.btn-save {
+  background: linear-gradient(135deg, var(--admin), #4f46e5);
+  color: white; border: none; border-radius: 10px;
+  padding: 12px 24px; font-size: 14px; font-weight: 700;
+  cursor: pointer; width: 100%; margin-top: 16px;
+  font-family: 'Noto Sans JP', sans-serif; transition: all .2s;
+  box-shadow: 0 4px 16px rgba(124,58,237,0.3);
+}
+.btn-save:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,58,237,0.4); }
+
+.admin-toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.admin-toggle-label { font-size: 13px; font-weight: 600; color: var(--slate); }
+.admin-toggle-sub { font-size: 11px; color: var(--slate-light); margin-top: 2px; }
+.toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--border); border-radius: 24px;
+  cursor: pointer; transition: background .2s;
+}
+.toggle-slider:before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.toggle-switch input:checked + .toggle-slider { background: var(--admin); }
+.toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+/* Terms editor */
+.terms-editor {
+  border: 1.5px solid var(--border); border-radius: 12px;
+  overflow: hidden;
+}
+.terms-toolbar {
+  background: #f8fafc; padding: 8px 12px;
+  display: flex; gap: 6px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.terms-tool {
+  padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: white; font-size: 12px; cursor: pointer; transition: all .15s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.terms-tool:hover { background: var(--admin-light); color: var(--admin); }
+.terms-area {
+  width: 100%; min-height: 240px; padding: 16px;
+  border: none; outline: none; resize: vertical;
+  font-family: 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.7;
+  color: var(--slate);
+}
+
+/* Hours grid */
+.hours-grid { display: grid; grid-template-columns: 80px 1fr 1fr 60px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.hours-grid.header { font-weight: 700; color: var(--slate-light); }
+.hours-day { font-weight: 600; color: var(--slate); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 99999;
+  background: var(--slate); color: white; border-radius: 12px;
+  padding: 14px 20px; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  transform: translateY(80px); opacity: 0; transition: all .3s;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2); max-width: 300px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--success); }
+.toast.admin-save { background: var(--admin); }
+
+/* Login overlay */
+.admin-login {
+  padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 20px;
+}
+.admin-login h3 { font-size: 18px; font-weight: 700; color: var(--slate); }
+.admin-login p { font-size: 13px; color: var(--slate-mid); }
+.login-input-wrap { display: flex; gap: 10px; width: 100%; max-width: 320px; }
+
+/* Reservation list */
+.res-list { display: flex; flex-direction: column; gap: 10px; }
+.res-item {
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+}
+.res-badge { background: var(--sky-light); color: var(--sky-dark); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; font-family: 'DM Sans', sans-serif; }
+.res-info { flex: 1; }
+.res-name { font-size: 13px; font-weight: 700; color: var(--slate); }
+.res-detail { font-size: 11px; color: var(--slate-mid); margin-top: 2px; }
+.res-cancel { background: #fee2e2; color: var(--danger); border: none; border-radius: 8px; padding: 5px 12px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: 'Noto Sans JP', sans-serif; }
+
+/* Terms display */
+.terms-display { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 20px; font-size: 13px; line-height: 1.9; color: var(--slate-mid); margin-top: 12px; max-height: 200px; overflow-y: auto; white-space: pre-wrap; }
+.terms-agree { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; }
+.terms-agree input[type=checkbox] { margin-top: 2px; width: 16px; height: 16px; cursor: pointer; accent-color: var(--sky); flex-shrink: 0; }
+.terms-agree label { font-size: 13px; color: var(--slate); cursor: pointer; line-height: 1.6; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .card-body { padding: 16px; }
+  .card-header { padding: 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .cal-grid { grid-template-columns: 40px repeat(7, 1fr); }
+  .cal-slot { height: 28px; font-size: 8px; }
+  .cal-time { font-size: 9px; padding-right: 4px; height: 28px; }
+  .admin-body { flex-direction: column; }
+  .admin-tabs { width: 100%; flex-direction: row; overflow-x: auto; padding: 8px; gap: 4px; border-right: none; border-bottom: 1px solid var(--border); }
+  .admin-tab { padding: 8px 12px; border-left: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .admin-item-body { grid-template-columns: 1fr; }
+  .admin-item-body.triple { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════ HEADER ════════ -->
+<header>
+  <div class="logo-icon">🛵</div>
+  <h1>モビリティ<span>レンタル</span>予約</h1>
+  <button class="admin-btn" onclick="openAdmin()">⚙️ 管理者</button>
+</header>
+
+<!-- ════════ PROGRESS ════════ -->
+<div class="progress-wrap">
+  <div class="progress-steps">
+    <div class="step-item">
+      <div class="step-circle active" id="sc1">1</div>
+      <span class="step-label active" id="sl1">車両・コース</span>
+    </div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc2">2</div>
+      <span class="step-label" id="sl2">日時選択</span>
+    </div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc3">3</div>
+      <span class="step-label" id="sl3">お客様情報</span>
+    </div>
+    <div class="step-line" id="line3"></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc4">4</div>
+      <span class="step-label" id="sl4">確認・予約</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MAIN STEPS ════════ -->
+<div class="main">
+
+  <!-- ── STEP 1 ── -->
+  <div class="step-section active" id="step1">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon sky">🚲</div>
+        <div>
+          <div class="card-title">ご利用車両を選んでください</div>
+          <div class="card-subtitle">ご希望の車両をお選びください</div>
+        </div>
+        <div class="required-badge">必須</div>
+      </div>
+      <div class="card-body">
+        <div class="vehicle-grid" id="vehicleGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <div class="card-icon teal">⏱</div>
+        <div>
+          <div class="card-title">ご利用コースを選んでください</div>
+          <div class="card-subtitle">ご予定に合わせてお選びください</div>
+        </div>
+        <div class="required-badge">必須</div>
+      </div>
+      <div class="card-body">
+        <div class="duration-grid" id="durationGrid"></div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-title">📋 現在の選択内容</div>
+      <div id="sum1"><div class="summary-empty">車両とコースを選択してください</div></div>
+    </div>
+    <button class="btn-next" id="btn1" onclick="goStep(2)" disabled>日時を選択する →</button>
+  </div>
+
+  <!-- ── STEP 2 ── -->
+  <div class="step-section" id="step2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon sky">📅</div>
+        <div>
+          <div class="card-title">ご利用日時を選んでください</div>
+          <div class="card-subtitle">ご希望の日付と開始時刻を選択してください</div>
+        </div>
+        <div class="required-badge">必須</div>
+      </div>
+      <div class="card-body">
+        <div class="time-notice">ℹ️ <span>緑のマスは予約可能です。選択すると青く強調表示されます。本日（月）は受付終了です。</span></div>
+        <div class="cal-nav">
+          <button class="cal-nav-btn" id="prevWeek" onclick="changeWeek(-1)" disabled>‹</button>
+          <span class="cal-range" id="calRange"></span>
+          <button class="cal-nav-btn" id="nextWeek" onclick="changeWeek(1)">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot avail"></div>予約可能</div>
+          <div class="legend-item"><div class="legend-dot selected"></div>選択中</div>
+          <div class="legend-item"><div class="legend-dot past"></div>受付終了</div>
+        </div>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="summary-title">📋 予約内容確認</div>
+      <div id="sum2"><div class="summary-empty">日時を選択してください</div></div>
+    </div>
+    <button class="btn-next" id="btn2" onclick="goStep(3)" disabled>お客様情報を入力する →</button>
+    <button class="btn-back" onclick="goStep(1)">← 車両・コース選択に戻る</button>
+  </div>
+
+  <!-- ── STEP 3 ── -->
+  <div class="step-section" id="step3">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon amber">👤</div>
+        <div>
+          <div class="card-title">お客様情報をご入力ください</div>
+          <div class="card-subtitle">予約確認メールを送付します</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">お名前（姓）<span class="req">*</span></label>
+            <input class="form-input" id="lastName" type="text" placeholder="山田" autocomplete="family-name">
+            <div class="field-hint" id="hint-lastName"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">お名前（名）<span class="req">*</span></label>
+            <input class="form-input" id="firstName" type="text" placeholder="太郎" autocomplete="given-name">
+            <div class="field-hint" id="hint-firstName"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">フリガナ（姓）<span class="req">*</span></label>
+            <input class="form-input" id="lastKana" type="text" placeholder="ヤマダ">
+            <div class="field-hint" id="hint-lastKana"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">フリガナ（名）<span class="req">*</span></label>
+            <input class="form-input" id="firstKana" type="text" placeholder="タロウ">
+            <div class="field-hint" id="hint-firstKana"></div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">メールアドレス<span class="req">*</span></label>
+            <input class="form-input" id="email" type="text" inputmode="email" placeholder="example@email.com" autocomplete="email">
+            <div class="field-hint" id="hint-email"></div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">電話番号<span class="req">*</span></label>
+            <input class="form-input" id="phone" type="tel" placeholder="090-0000-0000" autocomplete="tel">
+            <div class="field-hint" id="hint-phone"></div>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">ご要望・備考（任意）</label>
+            <textarea class="form-textarea" id="notes" placeholder="ご質問や特別なご要望がございましたら、ご記入ください"></textarea>
+          </div>
+        </div>
+
+        <!-- Terms -->
+        <div id="termsWrap" style="margin-top:20px">
+          <div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:8px;">📄 利用規約</div>
+          <div class="terms-display" id="termsDisplay"></div>
+          <div class="terms-agree">
+            <input type="checkbox" id="termsCheck">
+            <label for="termsCheck">上記の利用規約に同意します</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-title">📋 予約内容確認</div>
+      <div id="sum3"><div class="summary-empty">情報を入力してください</div></div>
+    </div>
+    <button class="btn-next" id="btn3" onclick="validateAndGo4()">予約内容を確認する →</button>
+    <button class="btn-back" onclick="goStep(2)">← 日時選択に戻る</button>
+  </div>
+
+  <!-- ── STEP 4 ── -->
+  <div class="step-section" id="step4">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon sky">✅</div>
+        <div>
+          <div class="card-title">予約内容をご確認ください</div>
+          <div class="card-subtitle">内容をご確認の上、「予約を確定する」をタップしてください</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" id="confirmGrid"></div>
+      </div>
+    </div>
+    <div class="summary">
+      <div class="summary-title">📋 お支払い金額</div>
+      <div id="sum4"></div>
+    </div>
+    <button class="btn-next" onclick="submitReservation()">🎉 予約を確定する</button>
+    <button class="btn-back" onclick="goStep(3)">← お客様情報の修正</button>
+  </div>
+
+  <!-- ── STEP 5 ── -->
+  <div class="step-section" id="step5">
+    <div class="card">
+      <div class="success-wrap">
+        <div class="success-icon">🎊</div>
+        <div class="success-title">ご予約が完了しました！</div>
+        <div class="success-sub">ご登録のメールアドレスに確認メールをお送りしました。<br>当日はスタッフにお声がけください。</div>
+        <div class="booking-ref">
+          <div class="booking-ref-label">予約番号</div>
+          <div class="booking-ref-num" id="bookingNum"></div>
+        </div>
+        <div id="successDetail" style="text-align:left;font-size:14px;line-height:2.2;color:var(--slate-mid)"></div>
+      </div>
+    </div>
+    <button class="btn-next" onclick="location.reload()">新しい予約をする</button>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════
+     ADMIN PANEL OVERLAY
+════════════════════════════════════════ -->
+<div class="admin-overlay" id="adminOverlay" onclick="overlayClick(event)">
+  <div class="admin-modal" id="adminModal">
+
+    <!-- Login screen -->
+    <div id="adminLogin">
+      <div class="admin-header">
+        <span class="admin-header-icon">🔐</span>
+        <div>
+          <h2>管理者ログイン</h2>
+          <p>管理者パスワードを入力してください</p>
+        </div>
+        <button class="admin-close-btn" onclick="closeAdmin()">✕</button>
+      </div>
+      <div class="admin-login">
+        <h3>管理者認証</h3>
+        <p>デフォルトパスワード: <strong>admin1234</strong></p>
+        <div class="login-input-wrap">
+          <input class="form-input" id="adminPw" type="password" placeholder="パスワードを入力"
+            style="flex:1" onkeydown="if(event.key==='Enter')checkAdminPw()">
+          <button class="btn-next" style="width:auto;padding:12px 20px;margin-top:0" onclick="checkAdminPw()">ログイン</button>
+        </div>
+        <div id="loginError" style="color:var(--danger);font-size:12px;display:none">パスワードが違います</div>
+      </div>
+    </div>
+
+    <!-- Admin panel (shown after login) -->
+    <div id="adminPanel" style="display:none;flex:1;flex-direction:column;overflow:hidden;display:flex">
+      <div class="admin-header">
+        <span class="admin-header-icon">⚙️</span>
+        <div>
+          <h2>管理者パネル</h2>
+          <p>予約フォームの設定を管理します</p>
+        </div>
+        <button class="admin-close-btn" onclick="closeAdmin()">✕</button>
+      </div>
+      <div class="admin-body">
+        <div class="admin-tabs">
+          <div class="admin-tab active" onclick="showAdminTab('vehicles')" id="atab-vehicles">🚲 車両管理</div>
+          <div class="admin-tab" onclick="showAdminTab('courses')" id="atab-courses">⏱ コース管理</div>
+          <div class="admin-tab" onclick="showAdminTab('hours')" id="atab-hours">🕐 営業時間</div>
+          <div class="admin-tab" onclick="showAdminTab('terms')" id="atab-terms">📄 利用規約</div>
+          <div class="admin-tab" onclick="showAdminTab('settings')" id="atab-settings">🔧 設定</div>
+          <div class="admin-tab" onclick="showAdminTab('reservations')" id="atab-reservations">📋 予約一覧</div>
+        </div>
+        <div class="admin-content">
+
+          <!-- ─ Vehicles ─ -->
+          <div class="admin-section active" id="asec-vehicles">
+            <div class="admin-section-title">🚲 車両管理</div>
+            <div class="admin-list" id="adminVehicleList"></div>
+            <button class="btn-add" onclick="addVehicle()">＋ 車両を追加</button>
+            <button class="btn-save" onclick="saveVehicles()">✅ 車両設定を保存</button>
+          </div>
+
+          <!-- ─ Courses ─ -->
+          <div class="admin-section" id="asec-courses">
+            <div class="admin-section-title">⏱ コース管理</div>
+            <div class="admin-list" id="adminCourseList"></div>
+            <button class="btn-add" onclick="addCourse()">＋ コースを追加</button>
+            <button class="btn-save" onclick="saveCourses()">✅ コース設定を保存</button>
+          </div>
+
+          <!-- ─ Hours ─ -->
+          <div class="admin-section" id="asec-hours">
+            <div class="admin-section-title">🕐 営業時間・予約スロット設定</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+              <div class="form-group">
+                <label class="admin-mini-label">受付開始時刻</label>
+                <input class="admin-mini-input" type="time" id="hourStart">
+              </div>
+              <div class="form-group">
+                <label class="admin-mini-label">受付終了時刻</label>
+                <input class="admin-mini-input" type="time" id="hourEnd">
+              </div>
+              <div class="form-group">
+                <label class="admin-mini-label">予約枠間隔（分）</label>
+                <select class="admin-mini-input" id="slotInterval">
+                  <option value="15">15分</option>
+                  <option value="30">30分</option>
+                  <option value="60">60分</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="admin-mini-label">最大同時予約台数</label>
+                <input class="admin-mini-input" type="number" id="maxSlots" min="1" max="20">
+              </div>
+            </div>
+            <div class="admin-section-title" style="font-size:13px;margin-bottom:12px">曜日別営業設定</div>
+            <div class="hours-grid header" style="margin-bottom:4px">
+              <span>曜日</span><span>営業</span><span></span><span></span>
+            </div>
+            <div id="dayHoursConfig"></div>
+            <button class="btn-save" onclick="saveHours()">✅ 営業時間設定を保存</button>
+          </div>
+
+          <!-- ─ Terms ─ -->
+          <div class="admin-section" id="asec-terms">
+            <div class="admin-section-title">📄 利用規約エディター</div>
+            <p style="font-size:12px;color:var(--slate-mid);margin-bottom:12px">お客様の情報入力画面に表示される利用規約を編集できます。</p>
+            <div class="terms-editor">
+              <div class="terms-toolbar">
+                <button class="terms-tool" onclick="insertTermsText('■ ')">■ 見出し</button>
+                <button class="terms-tool" onclick="insertTermsText('・')">・箇条書き</button>
+                <button class="terms-tool" onclick="insertTermsText('\n─────────────────\n')">区切り線</button>
+              </div>
+              <textarea class="terms-area" id="termsEditor" placeholder="利用規約を入力してください..."></textarea>
+            </div>
+            <button class="btn-save" onclick="saveTerms()">✅ 利用規約を保存</button>
+          </div>
+
+          <!-- ─ Settings ─ -->
+          <div class="admin-section" id="asec-settings">
+            <div class="admin-section-title">🔧 一般設定</div>
+            <div class="form-group" style="margin-bottom:20px">
+              <label class="admin-mini-label">サービス名</label>
+              <input class="admin-mini-input" id="settingServiceName" type="text">
+            </div>
+            <div class="form-group" style="margin-bottom:20px">
+              <label class="admin-mini-label">管理者メールアドレス（予約通知先）</label>
+              <input class="admin-mini-input" id="settingAdminEmail" type="email" placeholder="admin@example.com">
+            </div>
+            <div class="admin-section-title" style="font-size:13px;margin:20px 0 12px">表示オプション</div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-label">利用規約を表示する</div>
+                <div class="admin-toggle-sub">STEP3でお客様に利用規約を表示・同意を求める</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="togTerms" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-label">フリガナ欄を表示する</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="togKana" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-label">「おすすめ」バッジを表示する</div>
+                <div class="admin-toggle-sub">コース選択画面でおすすめバッジを表示する</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="togBadge" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="admin-section-title" style="font-size:13px;margin:20px 0 12px">管理者パスワード変更</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label class="admin-mini-label">新しいパスワード</label>
+                <input class="admin-mini-input" id="newPw1" type="password">
+              </div>
+              <div class="form-group">
+                <label class="admin-mini-label">確認（再入力）</label>
+                <input class="admin-mini-input" id="newPw2" type="password">
+              </div>
+            </div>
+            <div id="pwError" style="color:var(--danger);font-size:12px;margin-top:6px;display:none"></div>
+            <button class="btn-save" onclick="saveSettings()">✅ 設定を保存</button>
+          </div>
+
+          <!-- ─ Reservations ─ -->
+          <div class="admin-section" id="asec-reservations">
+            <div class="admin-section-title">📋 予約一覧</div>
+            <div id="reservationList"></div>
+          </div>
+
+        </div><!-- /admin-content -->
+      </div><!-- /admin-body -->
+    </div><!-- /adminPanel -->
+
+  </div><!-- /admin-modal -->
+</div><!-- /admin-overlay -->
+
+<!-- ════════ TOAST ════════ -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════
+// CONFIG (loaded from localStorage or defaults)
+// ════════════════════════════════════════
+function loadConfig() {
+  try { return JSON.parse(localStorage.getItem('mbRentalConfig') || 'null'); } catch(e) { return null; }
+}
+function saveConfig(cfg) {
+  localStorage.setItem('mbRentalConfig', JSON.stringify(cfg));
+}
+
+const DEFAULT_CONFIG = {
+  serviceName: 'モビリティレンタルサービス',
+  adminEmail: '',
+  adminPw: 'admin1234',
+  showTerms: true,
+  showKana: true,
+  showBadge: true,
+  hourStart: '09:00',
+  hourEnd: '16:00',
+  slotInterval: 15,
+  maxSlots: 2,
+  dayEnabled: [false, true, true, true, true, true, true], // Sun=0…
+  vehicles: [
+    { id: 'bike', emoji: '🚲', name: '電動自転車', desc: '快適な電動アシストでらくらくサイクリング', enabled: true },
+    { id: 'whill', emoji: '🦽', name: 'WHILL', desc: 'スタイリッシュな電動モビリティ', enabled: true }
+  ],
+  courses: [
+    { id: 'c60', mins: 60, price: 300, badge: '', enabled: true },
+    { id: 'c120', mins: 120, price: 500, badge: 'おすすめ', enabled: true }
+  ],
+  terms: `■ モビリティレンタルサービス 利用規約\n\n第1条（利用目的）\n本サービスは、電動自転車およびWHILLのレンタルを提供します。\n\n第2条（利用資格）\n・電動自転車のご利用は16歳以上の方に限ります。\n・WHILLのご利用は年齢制限はございませんが、保護者同伴をお願いする場合があります。\n\n第3条（禁止事項）\n・飲酒状態でのご利用は禁止です。\n・交通ルールを遵守してください。\n・他の利用者に迷惑がかかる行為は禁止です。\n\n第4条（損害賠償）\n車両の損傷・紛失が生じた場合、修理・再取得費用をご請求する場合があります。\n\n第5条（キャンセルポリシー）\n・予約日の前日17時までのキャンセルは無料です。\n・それ以降のキャンセルは料金の50%を申し受けます。\n\n以上の規約に同意の上、ご利用をお申し込みください。`,
+  reservations: []
+};
+
+let CFG = loadConfig() || JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+const state = {
+  vehicle: null, vehicleObj: null,
+  course: null, courseObj: null,
+  selectedSlot: null,
+  customer: {}
+};
+
+// ════════════════════════════════════════
+// RENDER CUSTOMER FORM FIELDS
+// ════════════════════════════════════════
+function renderCustomerFields() {
+  const kanaRows = document.querySelectorAll('.kana-row');
+  kanaRows.forEach(r => r.style.display = CFG.showKana ? '' : 'none');
+
+  const tw = document.getElementById('termsWrap');
+  if (tw) tw.style.display = CFG.showTerms ? '' : 'none';
+  const td = document.getElementById('termsDisplay');
+  if (td) td.textContent = CFG.terms;
+}
+
+// ════════════════════════════════════════
+// VEHICLES
+// ════════════════════════════════════════
+function renderVehicles() {
+  const grid = document.getElementById('vehicleGrid');
+  if (!grid) return;
+  const active = CFG.vehicles.filter(v => v.enabled);
+  grid.innerHTML = active.map(v => `
+    <div class="vehicle-card${state.vehicle === v.id ? ' selected' : ''}" id="vc-${v.id}" onclick="selectVehicle('${v.id}')">
+      <div class="check">✓</div>
+      <span class="vehicle-emoji">${v.emoji}</span>
+      <div class="vehicle-name">${v.name}</div>
+      <div class="vehicle-desc">${v.desc.replace(/\n/g,'<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function selectVehicle(id) {
+  state.vehicle = id;
+  state.vehicleObj = CFG.vehicles.find(v => v.id === id);
+  renderVehicles();
+  updateStep1Summary();
+  checkStep1();
+}
+
+// ════════════════════════════════════════
+// COURSES
+// ════════════════════════════════════════
+function renderCourses() {
+  const grid = document.getElementById('durationGrid');
+  if (!grid) return;
+  const active = CFG.courses.filter(c => c.enabled);
+  grid.innerHTML = active.map(c => {
+    const badgeHtml = (c.badge && CFG.showBadge) ? `<div class="value-badge">${c.badge}</div>` : '';
+    return `
+      <div class="duration-card${state.course === c.id ? ' selected' : ''}" id="dc-${c.id}" onclick="selectCourse('${c.id}')">
+        ${badgeHtml}
+        <div class="check">✓</div>
+        <div class="duration-mins">${c.mins}</div>
+        <div class="duration-label">分コース</div>
+        <div class="duration-price">¥${Number(c.price).toLocaleString()}<small>（税込）</small></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectCourse(id) {
+  state.course = id;
+  state.courseObj = CFG.courses.find(c => c.id === id);
+  renderCourses();
+  updateStep1Summary();
+  checkStep1();
+}
+
+function checkStep1() {
+  document.getElementById('btn1').disabled = !(state.vehicle && state.course);
+}
+
+function vehicleLabel() {
+  return state.vehicleObj ? `${state.vehicleObj.emoji} ${state.vehicleObj.name}` : '';
+}
+
+function updateStep1Summary() {
+  let html = '';
+  if (state.vehicleObj) html += `<div class="summary-row"><span class="summary-key">車両</span><span class="summary-val">${vehicleLabel()}</span></div>`;
+  if (state.courseObj)  html += `<div class="summary-row"><span class="summary-key">コース</span><span class="summary-val">${state.courseObj.mins}分コース</span></div>`;
+  if (state.courseObj)  html += `<div class="summary-total"><span class="summary-total-label">料金</span><span class="summary-total-price">¥${Number(state.courseObj.price).toLocaleString()}<small>（税込）</small></span></div>`;
+  document.getElementById('sum1').innerHTML = html || '<div class="summary-empty">車両とコースを選択してください</div>';
+}
+
+// ════════════════════════════════════════
+// CALENDAR
+// ════════════════════════════════════════
+let weekOffset = 0;
+const DAYS = ['月','火','水','木','金','土','日'];
+
+function buildSlots() {
+  const slots = [];
+  const [sh, sm] = CFG.hourStart.split(':').map(Number);
+  const [eh, em] = CFG.hourEnd.split(':').map(Number);
+  const interval = Number(CFG.slotInterval);
+  for (let t = sh * 60 + sm; t < eh * 60 + em; t += interval) {
+    slots.push(`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);
+  }
+  return slots;
+}
+
+function getWeekDates(offset) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const dow = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1) + offset * 7);
+  return Array.from({length: 7}, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
+}
+
+function changeWeek(dir) {
+  weekOffset += dir;
+  document.getElementById('prevWeek').disabled = weekOffset <= 0;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const dates = getWeekDates(weekOffset);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const SLOTS = buildSlots();
+
+  const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+  document.getElementById('calRange').textContent = `${fmt(dates[0])} (月) 〜 ${fmt(dates[6])} (日)`;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  const emptyHead = document.createElement('div');
+  emptyHead.className = 'cal-head time-col';
+  grid.appendChild(emptyHead);
+
+  dates.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'cal-head';
+    if (d.toDateString() === today.toDateString()) div.classList.add('today');
+    if (i === 5) div.classList.add('sat');
+    if (i === 6) div.classList.add('sun');
+    div.innerHTML = `<span class="date-num">${d.getDate()}</span><span class="day-name">${DAYS[i]}</span>`;
+    grid.appendChild(div);
+  });
+
+  SLOTS.forEach(time => {
+    const timeDiv = document.createElement('div');
+    timeDiv.className = 'cal-time';
+    timeDiv.textContent = time;
+    grid.appendChild(timeDiv);
+
+    dates.forEach((d, dayIdx) => {
+      const div = document.createElement('div');
+      // dayIndex in state is Mon=0..Sun=6; JS getDay() Sun=0..Sat=6
+      const jsDow = d.getDay(); // 0=Sun..6=Sat
+      const cfgIdx = jsDow === 0 ? 6 : jsDow - 1; // Mon=0..Sun=6 for DAYS[]
+      const dayEnabled = CFG.dayEnabled[jsDow];
+      const isPast = d <= today;
+      const isSelected = state.selectedSlot &&
+        state.selectedSlot.weekOffset === weekOffset &&
+        state.selectedSlot.dayIndex === dayIdx &&
+        state.selectedSlot.time === time;
+
+      if (isPast || !dayEnabled) {
+        div.className = 'cal-slot past';
+        div.textContent = isPast ? '–' : '休';
+      } else {
+        div.className = 'cal-slot avail' + (isSelected ? ' selected' : '');
+        div.textContent = isSelected ? '✓' : `●`;
+        div.title = `${d.getMonth()+1}/${d.getDate()}(${DAYS[dayIdx]}) ${time}〜`;
+        div.onclick = () => selectSlot(weekOffset, dayIdx, time, d);
+      }
+      grid.appendChild(div);
+    });
+  });
+}
+
+function selectSlot(wo, di, time, date) {
+  state.selectedSlot = { weekOffset: wo, dayIndex: di, time, date: new Date(date) };
+  renderCalendar();
+  updateStep2Summary();
+  document.getElementById('btn2').disabled = false;
+}
+
+function updateStep2Summary() {
+  if (!state.selectedSlot || !state.courseObj) return;
+  const { date, time, dayIndex } = state.selectedSlot;
+  const endTime = addMins(time, state.courseObj.mins);
+  const dateStr = `${date.getMonth()+1}月${date.getDate()}日（${DAYS[dayIndex]}）`;
+  document.getElementById('sum2').innerHTML = `
+    <div class="summary-row"><span class="summary-key">車両</span><span class="summary-val">${vehicleLabel()}</span></div>
+    <div class="summary-row"><span class="summary-key">コース</span><span class="summary-val">${state.courseObj.mins}分コース</span></div>
+    <div class="summary-row"><span class="summary-key">日時</span><span class="summary-val">${dateStr}</span></div>
+    <div class="summary-row"><span class="summary-key">時間</span><span class="summary-val">${time} 〜 ${endTime}</span></div>
+    <div class="summary-total"><span class="summary-total-label">料金</span><span class="summary-total-price">¥${Number(state.courseObj.price).toLocaleString()}<small>（税込）</small></span></div>
+  `;
+}
+
+function addMins(t, mins) {
+  const [h, m] = t.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+}
+
+// ════════════════════════════════════════
+// FORM VALIDATION (real-time + submit)
+// ════════════════════════════════════════
+function isValidEmail(v) {
+  return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/.test(v.trim());
+}
+function isValidPhone(v) {
+  return /^[\d\-\(\)\+\s]{8,15}$/.test(v.trim());
+}
+
+function setFieldState(id, state, msg) {
+  const el = document.getElementById(id);
+  const hint = document.getElementById('hint-' + id);
+  el.classList.remove('valid','invalid');
+  if (hint) { hint.className = 'field-hint'; hint.textContent = ''; }
+  if (state === 'valid') {
+    el.classList.add('valid');
+    if (hint) { hint.className = 'field-hint ok show'; hint.textContent = msg || '✓ OK'; }
+  } else if (state === 'invalid') {
+    el.classList.add('invalid');
+    if (hint) { hint.className = 'field-hint error show'; hint.textContent = msg || '入力してください'; }
+  }
+}
+
+function attachFieldListeners() {
+  // Simple required fields
+  ['lastName','firstName','lastKana','firstKana'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      if (el.value.trim()) setFieldState(id, 'valid', '✓');
+      else setFieldState(id, '', '');
+    });
+    el.addEventListener('blur', () => {
+      if (!el.value.trim()) setFieldState(id, 'invalid', '入力してください');
+    });
+  });
+
+  // Email — FIXED: use 'input' event on text field (not browser-native email)
+  const emailEl = document.getElementById('email');
+  if (emailEl) {
+    emailEl.addEventListener('input', () => {
+      const v = emailEl.value.trim();
+      if (!v) { setFieldState('email', '', ''); return; }
+      if (isValidEmail(v)) {
+        setFieldState('email', 'valid', '✓ 有効なメールアドレスです');
+      } else {
+        setFieldState('email', 'invalid', '正しいメールアドレスを入力してください（例: user@example.com）');
+      }
+    });
+    emailEl.addEventListener('blur', () => {
+      const v = emailEl.value.trim();
+      if (!v) setFieldState('email', 'invalid', 'メールアドレスを入力してください');
+      else if (!isValidEmail(v)) setFieldState('email', 'invalid', '正しいメールアドレスを入力してください');
+    });
+  }
+
+  // Phone
+  const phoneEl = document.getElementById('phone');
+  if (phoneEl) {
+    phoneEl.addEventListener('input', () => {
+      const v = phoneEl.value.trim();
+      if (!v) { setFieldState('phone', '', ''); return; }
+      if (isValidPhone(v)) setFieldState('phone', 'valid', '✓');
+      else setFieldState('phone', 'invalid', 'ハイフンあり・なし可（8〜15桁）');
+    });
+    phoneEl.addEventListener('blur', () => {
+      const v = phoneEl.value.trim();
+      if (!v) setFieldState('phone', 'invalid', '電話番号を入力してください');
+      else if (!isValidPhone(v)) setFieldState('phone', 'invalid', 'ハイフンあり・なし可（8〜15桁）');
+    });
+  }
+}
+
+function validateAndGo4() {
+  let ok = true;
+  const req = ['lastName','firstName'];
+  if (CFG.showKana) req.push('lastKana','firstKana');
+  req.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!el.value.trim()) { setFieldState(id, 'invalid', '入力してください'); ok = false; }
+    else setFieldState(id, 'valid', '✓');
+  });
+
+  const email = document.getElementById('email').value.trim();
+  if (!email) { setFieldState('email', 'invalid', 'メールアドレスを入力してください'); ok = false; }
+  else if (!isValidEmail(email)) { setFieldState('email', 'invalid', '正しいメールアドレスを入力してください'); ok = false; }
+  else setFieldState('email', 'valid', '✓ 有効なメールアドレスです');
+
+  const phone = document.getElementById('phone').value.trim();
+  if (!phone) { setFieldState('phone', 'invalid', '電話番号を入力してください'); ok = false; }
+  else if (!isValidPhone(phone)) { setFieldState('phone', 'invalid', '正しい電話番号を入力してください'); ok = false; }
+  else setFieldState('phone', 'valid', '✓');
+
+  if (CFG.showTerms && !document.getElementById('termsCheck').checked) {
+    showToast('⚠️ 利用規約に同意してください', '');
+    ok = false;
+  }
+
+  if (!ok) { showToast('⚠️ 入力内容を確認してください', ''); return; }
+
+  state.customer = {
+    lastName:  document.getElementById('lastName').value.trim(),
+    firstName: document.getElementById('firstName').value.trim(),
+    lastKana:  CFG.showKana ? document.getElementById('lastKana').value.trim() : '',
+    firstKana: CFG.showKana ? document.getElementById('firstKana').value.trim() : '',
+    email:     document.getElementById('email').value.trim(),
+    phone:     document.getElementById('phone').value.trim(),
+    notes:     document.getElementById('notes').value.trim(),
+  };
+  goStep(4);
+}
+
+// ════════════════════════════════════════
+// STEP NAVIGATION
+// ════════════════════════════════════════
+function goStep(n) {
+  document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  updateProgress(n);
+  if (n === 2) { renderCalendar(); updateStep2Summary(); }
+  if (n === 3) { renderCustomerFields(); }
+  if (n === 4) renderConfirm();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress(current) {
+  for (let i = 1; i <= 4; i++) {
+    const circle = document.getElementById('sc' + i);
+    const label  = document.getElementById('sl' + i);
+    const line   = document.getElementById('line' + i);
+    circle.className = 'step-circle';
+    label.className  = 'step-label';
+    if (line) line.className = 'step-line';
+    if (i < current) {
+      circle.classList.add('done'); circle.textContent = '✓';
+      label.classList.add('done');
+      if (line) line.classList.add('done');
+    } else if (i === current) {
+      circle.classList.add('active'); circle.textContent = i;
+      label.classList.add('active');
+    } else {
+      circle.textContent = i;
+    }
+  }
+}
+
+// ════════════════════════════════════════
+// CONFIRM + SUBMIT
+// ════════════════════════════════════════
+function renderConfirm() {
+  const { date, time, dayIndex } = state.selectedSlot;
+  const c = state.customer;
+  const endTime = addMins(time, state.courseObj.mins);
+  const dateStr = `${date.getMonth()+1}月${date.getDate()}日（${DAYS[dayIndex]}）`;
+  const items = [
+    { label: '車両', value: vehicleLabel() },
+    { label: 'コース', value: `${state.courseObj.mins}分コース` },
+    { label: '利用日', value: dateStr },
+    { label: '利用時間', value: `${time} 〜 ${endTime}` },
+    { label: 'お名前', value: `${c.lastName} ${c.firstName}${CFG.showKana && c.lastKana ? `（${c.lastKana} ${c.firstKana}）` : ''}` },
+    { label: 'メール', value: c.email },
+    { label: '電話番号', value: c.phone },
+  ];
+  if (c.notes) items.push({ label: '備考', value: c.notes });
+  document.getElementById('confirmGrid').innerHTML = items.map(it =>
+    `<div class="confirm-section"><div class="confirm-label">${it.label}</div><div class="confirm-value">${it.value}</div></div>`
+  ).join('');
+  document.getElementById('sum4').innerHTML = `
+    <div class="summary-row"><span class="summary-key">コース料金</span><span class="summary-val">¥${Number(state.courseObj.price).toLocaleString()}</span></div>
+    <div class="summary-total"><span class="summary-total-label">合計（税込）</span><span class="summary-total-price">¥${Number(state.courseObj.price).toLocaleString()}<small>円</small></span></div>
+  `;
+}
+
+function submitReservation() {
+  const ref = 'MB' + Date.now().toString(36).toUpperCase().slice(-6);
+  const { date, time, dayIndex } = state.selectedSlot;
+  const c = state.customer;
+  const endTime = addMins(time, state.courseObj.mins);
+  const dateStr = `${date.getMonth()+1}月${date.getDate()}日（${DAYS[dayIndex]}）`;
+
+  // Save reservation
+  CFG.reservations = CFG.reservations || [];
+  CFG.reservations.unshift({
+    ref, date: dateStr, time: `${time}〜${endTime}`,
+    vehicle: state.vehicleObj.name, course: `${state.courseObj.mins}分コース`,
+    price: state.courseObj.price,
+    name: `${c.lastName} ${c.firstName}`, email: c.email, phone: c.phone,
+    notes: c.notes, createdAt: new Date().toLocaleString('ja-JP')
+  });
+  saveConfig(CFG);
+
+  document.getElementById('bookingNum').textContent = ref;
+  document.getElementById('successDetail').innerHTML = `
+    ${vehicleLabel()} ／ ${state.courseObj.mins}分コース（¥${state.courseObj.price}税込）<br>
+    📅 ${dateStr} ${time}〜${endTime}<br>
+    👤 ${c.lastName} ${c.firstName} 様<br>
+    📧 ${c.email}<br>
+    📞 ${c.phone}
+  `;
+  document.querySelectorAll('.step-section').forEach(el => el.classList.remove('active'));
+  document.getElementById('step5').classList.add('active');
+  [1,2,3,4].forEach(i => {
+    const cir = document.getElementById('sc'+i);
+    cir.className = 'step-circle done'; cir.textContent = '✓';
+    document.getElementById('sl'+i).className = 'step-label done';
+    const l = document.getElementById('line'+i); if (l) l.classList.add('done');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ════════════════════════════════════════
+// ADMIN PANEL
+// ════════════════════════════════════════
+let adminLoggedIn = false;
+
+function openAdmin() {
+  document.getElementById('adminOverlay').classList.add('open');
+  document.getElementById('adminLogin').style.display = adminLoggedIn ? 'none' : 'block';
+  document.getElementById('adminPanel').style.display = adminLoggedIn ? 'flex' : 'none';
+  if (adminLoggedIn) loadAdminPanel();
+}
+function closeAdmin() {
+  document.getElementById('adminOverlay').classList.remove('open');
+}
+function overlayClick(e) {
+  if (e.target === document.getElementById('adminOverlay')) closeAdmin();
+}
+
+function checkAdminPw() {
+  const pw = document.getElementById('adminPw').value;
+  if (pw === CFG.adminPw) {
+    adminLoggedIn = true;
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'flex';
+    loadAdminPanel();
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('adminPw').value = '';
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('adminPw').classList.add('invalid');
+    setTimeout(() => document.getElementById('adminPw').classList.remove('invalid'), 800);
+  }
+}
+
+function showAdminTab(name) {
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('atab-' + name).classList.add('active');
+  document.getElementById('asec-' + name).classList.add('active');
+}
+
+function loadAdminPanel() {
+  renderAdminVehicles();
+  renderAdminCourses();
+  renderAdminHours();
+  renderAdminSettings();
+  renderAdminReservations();
+  document.getElementById('termsEditor').value = CFG.terms;
+}
+
+// ─ Admin Vehicles ─
+function renderAdminVehicles() {
+  const list = document.getElementById('adminVehicleList');
+  list.innerHTML = CFG.vehicles.map((v, i) => `
+    <div class="admin-item" id="av-${i}">
+      <span class="admin-item-drag">⠿</span>
+      <div class="admin-item-body triple">
+        <div>
+          <div class="admin-mini-label">絵文字</div>
+          <input class="admin-mini-input" value="${v.emoji}" oninput="CFG.vehicles[${i}].emoji=this.value" style="font-size:20px;text-align:center">
+        </div>
+        <div>
+          <div class="admin-mini-label">車両名</div>
+          <input class="admin-mini-input" value="${v.name}" oninput="CFG.vehicles[${i}].name=this.value">
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="admin-mini-label">表示</div>
+          <label class="toggle-switch" style="margin-top:4px">
+            <input type="checkbox" ${v.enabled?'checked':''} onchange="CFG.vehicles[${i}].enabled=this.checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="admin-item-full">
+          <div class="admin-mini-label">説明文</div>
+          <input class="admin-mini-input" value="${v.desc}" oninput="CFG.vehicles[${i}].desc=this.value">
+        </div>
+      </div>
+      <div class="admin-item-actions">
+        <button class="btn-icon danger" onclick="removeVehicle(${i})" title="削除">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addVehicle() {
+  CFG.vehicles.push({ id: 'v' + Date.now(), emoji: '🚗', name: '新しい車両', desc: '説明を入力してください', enabled: true });
+  renderAdminVehicles();
+}
+function removeVehicle(i) {
+  if (CFG.vehicles.length <= 1) { showToast('⚠️ 最低1台必要です', ''); return; }
+  CFG.vehicles.splice(i, 1);
+  renderAdminVehicles();
+}
+function saveVehicles() {
+  saveConfig(CFG);
+  renderVehicles();
+  showToast('✅ 車両設定を保存しました', 'admin-save');
+}
+
+// ─ Admin Courses ─
+function renderAdminCourses() {
+  const list = document.getElementById('adminCourseList');
+  list.innerHTML = CFG.courses.map((c, i) => `
+    <div class="admin-item">
+      <span class="admin-item-drag">⠿</span>
+      <div class="admin-item-body triple">
+        <div>
+          <div class="admin-mini-label">利用時間（分）</div>
+          <input class="admin-mini-input" type="number" value="${c.mins}" min="1"
+            oninput="CFG.courses[${i}].mins=Number(this.value)">
+        </div>
+        <div>
+          <div class="admin-mini-label">料金（税込・円）</div>
+          <input class="admin-mini-input" type="number" value="${c.price}" min="0"
+            oninput="CFG.courses[${i}].price=Number(this.value)">
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="admin-mini-label">表示</div>
+          <label class="toggle-switch" style="margin-top:4px">
+            <input type="checkbox" ${c.enabled?'checked':''} onchange="CFG.courses[${i}].enabled=this.checked">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="admin-item-full">
+          <div class="admin-mini-label">バッジ（空欄で非表示）</div>
+          <input class="admin-mini-input" value="${c.badge||''}" placeholder="例: おすすめ / 人気 / お得"
+            oninput="CFG.courses[${i}].badge=this.value">
+        </div>
+      </div>
+      <div class="admin-item-actions">
+        <button class="btn-icon danger" onclick="removeCourse(${i})" title="削除">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addCourse() {
+  CFG.courses.push({ id: 'c' + Date.now(), mins: 30, price: 200, badge: '', enabled: true });
+  renderAdminCourses();
+}
+function removeCourse(i) {
+  if (CFG.courses.length <= 1) { showToast('⚠️ 最低1コース必要です', ''); return; }
+  CFG.courses.splice(i, 1);
+  renderAdminCourses();
+}
+function saveCourses() {
+  saveConfig(CFG);
+  renderCourses();
+  showToast('✅ コース設定を保存しました', 'admin-save');
+}
+
+// ─ Admin Hours ─
+const DAY_LABELS = ['日','月','火','水','木','金','土'];
+function renderAdminHours() {
+  document.getElementById('hourStart').value = CFG.hourStart;
+  document.getElementById('hourEnd').value = CFG.hourEnd;
+  document.getElementById('slotInterval').value = CFG.slotInterval;
+  document.getElementById('maxSlots').value = CFG.maxSlots;
+
+  const container = document.getElementById('dayHoursConfig');
+  container.innerHTML = DAY_LABELS.map((d, i) => `
+    <div class="hours-grid" style="margin-bottom:8px">
+      <span class="hours-day">${d}曜日</span>
+      <div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="day-en-${i}" ${CFG.dayEnabled[i]?'checked':''}
+            onchange="CFG.dayEnabled[${i}]=this.checked">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <span style="font-size:12px;color:var(--slate-mid)">${CFG.dayEnabled[i]?'営業':'休業'}</span>
+    </div>
+  `).join('');
+}
+
+function saveHours() {
+  CFG.hourStart = document.getElementById('hourStart').value;
+  CFG.hourEnd   = document.getElementById('hourEnd').value;
+  CFG.slotInterval = Number(document.getElementById('slotInterval').value);
+  CFG.maxSlots  = Number(document.getElementById('maxSlots').value);
+  saveConfig(CFG);
+  renderAdminHours();
+  showToast('✅ 営業時間設定を保存しました', 'admin-save');
+}
+
+// ─ Terms ─
+function insertTermsText(t) {
+  const ta = document.getElementById('termsEditor');
+  const s = ta.selectionStart;
+  ta.value = ta.value.slice(0, s) + t + ta.value.slice(ta.selectionEnd);
+  ta.selectionStart = ta.selectionEnd = s + t.length;
+  ta.focus();
+}
+function saveTerms() {
+  CFG.terms = document.getElementById('termsEditor').value;
+  saveConfig(CFG);
+  const td = document.getElementById('termsDisplay');
+  if (td) td.textContent = CFG.terms;
+  showToast('✅ 利用規約を保存しました', 'admin-save');
+}
+
+// ─ Settings ─
+function renderAdminSettings() {
+  document.getElementById('settingServiceName').value = CFG.serviceName;
+  document.getElementById('settingAdminEmail').value  = CFG.adminEmail || '';
+  document.getElementById('togTerms').checked = CFG.showTerms;
+  document.getElementById('togKana').checked  = CFG.showKana;
+  document.getElementById('togBadge').checked = CFG.showBadge;
+}
+function saveSettings() {
+  const pw1 = document.getElementById('newPw1').value;
+  const pw2 = document.getElementById('newPw2').value;
+  const pwErr = document.getElementById('pwError');
+  if (pw1 || pw2) {
+    if (pw1 !== pw2) { pwErr.textContent = 'パスワードが一致しません'; pwErr.style.display='block'; return; }
+    if (pw1.length < 6) { pwErr.textContent = '6文字以上のパスワードを入力してください'; pwErr.style.display='block'; return; }
+    CFG.adminPw = pw1;
+    pwErr.style.display = 'none';
+    document.getElementById('newPw1').value = '';
+    document.getElementById('newPw2').value = '';
+  }
+  CFG.serviceName  = document.getElementById('settingServiceName').value;
+  CFG.adminEmail   = document.getElementById('settingAdminEmail').value;
+  CFG.showTerms    = document.getElementById('togTerms').checked;
+  CFG.showKana     = document.getElementById('togKana').checked;
+  CFG.showBadge    = document.getElementById('togBadge').checked;
+  saveConfig(CFG);
+  document.querySelector('header h1').innerHTML = `モビリティ<span>${CFG.serviceName.replace('モビリティ','')}</span>`;
+  renderCourses(); renderVehicles();
+  showToast('✅ 設定を保存しました', 'admin-save');
+}
+
+// ─ Reservation list ─
+function renderAdminReservations() {
+  const el = document.getElementById('reservationList');
+  const list = (CFG.reservations || []);
+  if (!list.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--slate-light);padding:40px;font-size:14px">予約はまだありません</div>';
+    return;
+  }
+  el.innerHTML = '<div class="res-list">' + list.map((r, i) => `
+    <div class="res-item">
+      <span class="res-badge">${r.ref}</span>
+      <div class="res-info">
+        <div class="res-name">${r.name} 様 — ${r.vehicle} ${r.course}</div>
+        <div class="res-detail">📅 ${r.date} ${r.time} ／ 📧 ${r.email} ／ 📞 ${r.phone}</div>
+        <div class="res-detail" style="margin-top:2px">登録: ${r.createdAt}</div>
+      </div>
+      <button class="res-cancel" onclick="cancelReservation(${i})">キャンセル</button>
+    </div>
+  `).join('') + '</div>';
+}
+
+function cancelReservation(i) {
+  if (!confirm('この予約をキャンセルしますか？')) return;
+  CFG.reservations.splice(i, 1);
+  saveConfig(CFG);
+  renderAdminReservations();
+  showToast('🗑 予約をキャンセルしました', '');
+}
+
+// ════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+renderVehicles();
+renderCourses();
+renderCalendar();
+attachFieldListeners();
+renderCustomerFields();
+
+// Apply kana show/hide dynamically
+function applyKanaVisibility() {
+  ['lastKana','firstKana'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      const grp = el.closest('.form-group');
+      if (grp) grp.style.display = CFG.showKana ? '' : 'none';
+    }
+  });
+}
+</script>
+</body>
+</html>
